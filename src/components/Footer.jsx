@@ -10,18 +10,18 @@ export const Footer = () => {
     <Box
       component="footer"
       sx={{
-        bgcolor: 'primary.main', // Hereda el color azul principal del tema
+        bgcolor: 'primary.main',
         color: 'white',
         pt: 6,
         pb: 3,
-        mt: 'auto', // Empuja el footer al fondo si hay poco contenido en la página
-        boxShadow: '0px -4px 10px rgb(246, 239, 239)'
+        mt: 'auto',
+        borderTop: '3px solid',
+        borderColor: 'secondary.main'
       }}
     >
       <Container maxWidth="lg">
         <Grid container spacing={4}>
-          {/* Columna 1: Sobre la Empresa */}
-          <Grid item xs={12} sm={4}>
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               Mi tienda online 🛒
             </Typography>
@@ -30,37 +30,68 @@ export const Footer = () => {
             </Typography>
           </Grid>
 
-          {/* Columna 2: Enlaces Rápidos */}
-          <Grid item xs={12} sm={4}>
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               Enlaces Rápidos
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Link to="/" style={{ color: 'white', textDecoration: 'none', opacity: 0.8 }}>
-                Inicio
-              </Link>
-              <Link to="/productos" style={{ color: 'white', textDecoration: 'none', opacity: 0.8 }}>
-                Catálogo de Productos
-              </Link>
-              <Link to="/contacto" style={{ color: 'white', textDecoration: 'none', opacity: 0.8 }}>
-                Contacto
-              </Link>
+              {[
+                { label: 'Inicio', to: '/' },
+                { label: 'Catálogo de Productos', to: '/productos' },
+                { label: 'Contacto', to: '/contacto' }
+              ].map((link) => (
+                <Typography
+                  key={link.to}
+                  component={Link}
+                  to={link.to}
+                  variant="body2"
+                  sx={{
+                    color: 'white',
+                    textDecoration: 'none',
+                    opacity: 0.8,
+                    transition: 'color 0.2s, opacity 0.2s',
+                    '&:hover': { color: 'secondary.main', opacity: 1 }
+                  }}
+                >
+                  {link.label}
+                </Typography>
+              ))}
             </Box>
           </Grid>
 
-          {/* Columna 3: Redes Sociales y Soporte */}
-          <Grid item xs={12} sm={4}>
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               Síguenos
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-              <IconButton color="inherit" aria-label="Facebook">
+              <IconButton
+                aria-label="Facebook"
+                component="a"
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ color: 'white', '&:hover': { color: 'secondary.main' } }}
+              >
                 <FacebookIcon />
               </IconButton>
-              <IconButton color="inherit" aria-label="Instagram">
+              <IconButton
+                aria-label="Instagram"
+                component="a"
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ color: 'white', '&:hover': { color: 'secondary.main' } }}
+              >
                 <InstagramIcon />
               </IconButton>
-              <IconButton color="inherit" aria-label="Twitter">
+              <IconButton
+                aria-label="Twitter"
+                component="a"
+                href="https://twitter.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ color: 'white', '&:hover': { color: 'secondary.main' } }}
+              >
                 <TwitterIcon />
               </IconButton>
             </Box>
@@ -70,10 +101,8 @@ export const Footer = () => {
           </Grid>
         </Grid>
 
-        {/* Separador Horizontal */}
-        <Divider sx={{ my: 3, bgcolor: 'rgba(255, 255, 255, 0.2)' }} />
+        <Divider sx={{ my: 3, bgcolor: 'rgba(255, 255, 255, 0.15)' }} />
 
-        {/* Derechos de autor / Copyright */}
         <Box sx={{ textAlign: 'center' }}>
           <Typography variant="body2" sx={{ opacity: 0.7 }}>
             © {new Date().getFullYear()} Todos los derechos reservados.

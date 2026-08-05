@@ -1,12 +1,6 @@
 // src/services/api.js
-
-// URL base de la API de Platzi Fake Store
 const BASE_URL = 'https://api.escuelajs.co/api/v1';
 
-/**
- * Obtiene la lista completa de productos.
- * Utiliza async/await y maneja errores de respuesta HTTP de forma básica.
- */
 export const fetchProducts = async () => {
   try {
     const response = await fetch(`${BASE_URL}/products`);
@@ -21,10 +15,6 @@ export const fetchProducts = async () => {
   }
 };
 
-/**
- * Obtiene un único producto buscando por su ID.
- * @param {string|number} id - ID del producto
- */
 export const fetchProductById = async (id) => {
   try {
     const response = await fetch(`${BASE_URL}/products/${id}`);
@@ -39,9 +29,6 @@ export const fetchProductById = async (id) => {
   }
 };
 
-/**
- * Obtiene todas las categorías disponibles en la tienda.
- */
 export const fetchCategories = async () => {
   try {
     const response = await fetch(`${BASE_URL}/categories`);

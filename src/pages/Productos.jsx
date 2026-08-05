@@ -1,42 +1,74 @@
 // src/pages/Productos.jsx
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  Container, Typography, Box, Grid, CircularProgress, Alert, 
-  Card, CardContent, CardMedia, Button, TextField, MenuItem, Select, FormControl, InputLabel 
+import { useState, useContext } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Container, Typography, Box, Skeleton, Alert,
+  Card, CardContent, CardMedia, Button, TextField, MenuItem, Select,
+  FormControl, InputLabel, Snackbar, Pagination
 } from '@mui/material';
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
+import { CartContext } from '../contexts/CartContext';
+import imagenDefault from '../assets/imagen-default.jfif';
+import { limpiarTitulo } from '../utils/formatters';
+const PRODUCTOS_POR_PAGINA = 9;
 
 export const Productos = () => {
-  // Consumimos los dos hooks que creamos 
-  const { products, loading: loadingProducts, error: errorProducts } = useProducts();
+  const { products, loading: loadingProducts, error: errorProducts, refetch } = useProducts();
   const { categories, loading: loadingCategories, error: errorCategories } = useCategories();
+  const { agregarProducto } = useContext(CartContext);
+  const navigate = useNavigate();
 
-  //  Estados locales para controlar los filtros de la interfaz
   const [busqueda, setBusqueda] = useState('');
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('todas');
+  const [pagina, setPagina] = useState(1);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
 
-  // Manejadores de eventos controlados
-  const handleBusquedaChange = (e) => setBusqueda(e.target.value);
-  const handleCategoriaChange = (e) => setCategoriaSeleccionada(e.target.value);
+  const handleCloseSnackbar = () => {
+    setSnackbar((prev) => ({ ...prev, open: false }));
+  };
 
-  // Lógica de Filtrado (Se ejecuta en cada renderizado basándose en los estados)
+  const handleBusquedaChange = (e) => {
+    setBusqueda(e.target.value);
+    setPagina(1); // volvemos a la página 1 al buscar
+  };
+
+  const handleCategoriaChange = (e) => {
+    setCategoriaSeleccionada(e.target.value);
+    setPagina(1); // volvemos a la página 1 al cambiar categoría
+  };
+
+  const handleLimpiarFiltros = () => {
+    setBusqueda('');
+    setCategoriaSeleccionada('todas');
+    setPagina(1);
+  };
+
+  const handleAgregarAlCarrito = (producto) => {
+    const respuesta = agregarProducto(producto);
+    if (!respuesta.success) {
+      setSnackbar({ open: true, message: respuesta.message, severity: 'warning' });
+      setTimeout(() => { navigate('/registro'); }, 1500);
+    } else {
+      setSnackbar({ open: true, message: respuesta.message, severity: 'success' });
+    }
+  };
+
   const productosFiltrados = products.filter((producto) => {
-    // Filtro por nombre (convertimos a minúsculas para que no importe si usa mayúsculas)
     const coincideNombre = producto.title.toLowerCase().includes(busqueda.toLowerCase());
-    
-    // Filtro por categoría (si es 'todas', pasa el filtro. Si no, comparamos IDs o nombres)
-    const coincideCategoria = 
-      categoriaSeleccionada === 'todas' || 
-      producto.category?.id === Number(categoriaSeleccionada);
-
+    const coincideCategoria =
+      categoriaSeleccionada === 'todas' || producto.category?.id === Number(categoriaSeleccionada);
     return coincideNombre && coincideCategoria;
   });
 
-  // Si cualquiera de las dos llamadas está cargando, mostramos el spinner
+  // Paginación
+  const totalPaginas = Math.ceil(productosFiltrados.length / PRODUCTOS_POR_PAGINA);
+  const inicio = (pagina - 1) * PRODUCTOS_POR_PAGINA;
+  const productosPagina = productosFiltrados.slice(inicio, inicio + PRODUCTOS_POR_PAGINA);
+
   const estaCargando = loadingProducts || loadingCategories;
-  // Agrupamos errores si ocurren
   const errorGeneral = errorProducts || errorCategories;
 
   return (
@@ -45,9 +77,7 @@ export const Productos = () => {
         Nuestro Catálogo de Productos
       </Typography>
 
-      {/* --- SECCIÓN DE FILTROS --- */}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 4 }}>
-        {/* Input Buscador */}
         <TextField
           label="Buscar producto por nombre..."
           variant="outlined"
@@ -55,8 +85,6 @@ export const Productos = () => {
           onChange={handleBusquedaChange}
           sx={{ flexGrow: 1, minWidth: '250px' }}
         />
-
-        {/* Selector de Categorías */}
         <FormControl sx={{ minWidth: '200px' }}>
           <InputLabel id="categoria-select-label">Categoría</InputLabel>
           <Select
@@ -65,6 +93,14 @@ export const Productos = () => {
             value={categoriaSeleccionada}
             label="Categoría"
             onChange={handleCategoriaChange}
+            MenuProps={{
+              slotProps: {
+                style: {
+                  maxHeight: 280,
+                  width: 260
+                }
+              }
+            }}
           >
             <MenuItem value="todas">Todas las categorías</MenuItem>
             {categories.map((cat) => (
@@ -76,72 +112,173 @@ export const Productos = () => {
         </FormControl>
       </Box>
 
-      {/* --- FEEDBACK VISUAL (Carga / Error) --- */}
       {estaCargando && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', my: 5 }}>
-          <CircularProgress />
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+            gap: 3
+          }}
+        >
+          {[1, 2, 3, 4, 5, 6].map((skeleId) => (
+            <Card key={skeleId} sx={{ width: '100%', height: 430, display: 'flex', flexDirection: 'column' }}>
+              <Skeleton variant="rectangular" height={180} />
+              <CardContent sx={{ flexGrow: 1, p: 2, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Box>
+                  <Skeleton variant="text" width="30%" height={20} sx={{ mb: 1 }} />
+                  <Skeleton variant="text" width="90%" height={28} sx={{ mb: 1 }} />
+                  <Skeleton variant="text" width="25%" height={24} />
+                </Box>
+                <Skeleton variant="rectangular" height={80} sx={{ borderRadius: 1 }} />
+              </CardContent>
+            </Card>
+          ))}
         </Box>
       )}
 
-      {errorGeneral && (
-        <Alert severity="error" sx={{ my: 3 }}>
+      {errorGeneral && !estaCargando && (
+        <Alert
+          severity="error"
+          sx={{ my: 3 }}
+          action={
+            <Button color="inherit" size="small" onClick={refetch}>
+              Reintentar
+            </Button>
+          }
+        >
           {errorGeneral}
         </Alert>
       )}
 
-      {/* --- RENDERIZADO DEL CATÁLOGO --- */}
       {!estaCargando && !errorGeneral && (
         <>
-          {/* Si los filtros dejan la lista vacía */}
           {productosFiltrados.length === 0 ? (
-            <Alert severity="info" sx={{ mt: 2 }}>
-              No se encontraron productos que coincidan con los criterios de búsqueda.
+            <Alert
+              severity="info"
+              sx={{ mt: 2 }}
+              action={
+                <Button color="inherit" size="small" onClick={handleLimpiarFiltros}>
+                  Limpiar filtros
+                </Button>
+              }
+            >
+              No se encontraron productos que coincidan con la búsqueda "{busqueda}".
             </Alert>
           ) : (
-            <Grid container spacing={3}>
-              {productosFiltrados.map((producto) => (
-                <Grid item key={producto.id} xs={12} sm={6} md={4}>
-                  <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+                  gap: 3
+                }}
+              >
+                {productosPagina.map((producto) => (
+                  <Card
+                    key={producto.id}
+                    sx={{
+                      width: '100%',
+                      height: 430,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'transform 0.2s, box-shadow 0.2s',
+                      '&:hover': {
+                        transform: 'translateY(-4px)',
+                        boxShadow: 4,
+                      }
+                    }}
+                  >
                     <CardMedia
                       component="img"
-                      height="220"
-                      image={producto.images?.[0] || 'https://via.placeholder.com/220'}
+                      sx={{ height: 180, width: '100%', objectFit: 'cover' }}
+                      src={producto.images?.[0] || imagenDefault}
                       alt={producto.title}
                       onError={(e) => {
-                        e.target.onerror = null; // Previene bucles infinitos si la de respaldo fallara
-                        e.target.src = 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=500'; // Imagen genérica de tecnología/e-commerce
-                        }}
+                        e.currentTarget.src = imagenDefault;
+                      }}
                     />
-                    <CardContent sx={{ flexGrow: 1 }}>
-                      {/* Categoría en texto pequeño */}
-                      <Typography variant="caption" color="text.secondary" block="true" sx={{ mb: 1, display: 'block' }}>
-                        {producto.category?.name || 'General'}
-                      </Typography>
-                      
-                      <Typography gutterBottom variant="h6" component="h2" noWrap title={producto.title}>
-                        {producto.title}
-                      </Typography>
-                      
-                      <Typography variant="body1" color="primary" fontWeight="bold" sx={{ mb: 2 }}>
-                        ${producto.price}
-                      </Typography>
+                    <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', p: 2 }}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                          {producto.category?.name || 'General'}
+                        </Typography>
+                        <Typography
+                          gutterBottom
+                          variant="h6"
+                          component="h2"
+                          title={limpiarTitulo(producto.title)}
+                          sx={{
+                            fontSize: '0.95rem',
+                            fontWeight: 'bold',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            height: '2.8em',
+                            mb: 1
+                          }}
+                        >
+                          {limpiarTitulo(producto.title)}
+                        </Typography>
+                        <Typography variant="body1" color="primary" fontWeight="bold">
+                          ${producto.price.toFixed(2)}
+                        </Typography>
+                      </Box>
 
-                      <Button 
-                        variant="contained" 
-                        fullWidth 
-                        component={Link} 
-                        to={`/producto/${producto.id}`}
-                      >
-                        Ver Detalle
-                      </Button>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
+                        <Button
+                          variant="contained"
+                          color="primary"
+                          startIcon={<ShoppingCartIcon />}
+                          fullWidth
+                          size="small"
+                          onClick={() => handleAgregarAlCarrito(producto)}
+                        >
+                          Agregar al carrito
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          color="inherit"
+                          startIcon={<VisibilityIcon />}
+                          fullWidth
+                          component={Link}
+                          to={`/producto/${producto.id}`}
+                          size="small"
+                        >
+                          Ver Detalle
+                        </Button>
+                      </Box>
                     </CardContent>
                   </Card>
-                </Grid>
-              ))}
-            </Grid>
+                ))}
+              </Box>
+
+              {totalPaginas > 1 && (
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                  <Pagination
+                    count={totalPaginas}
+                    page={pagina}
+                    onChange={(e, value) => setPagina(value)}
+                    color="primary"
+                  />
+                </Box>
+              )}
+            </>
           )}
         </>
       )}
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} variant="filled" sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 };

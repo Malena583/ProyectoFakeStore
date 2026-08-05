@@ -4,18 +4,15 @@ import { Container, Typography, Box, TextField, Button, Alert, Card, CardContent
 import SendIcon from '@mui/icons-material/Send';
 
 export const Contacto = () => {
-  // Un único estado objeto para controlar todo el formulario de consulta
   const [formulario, setFormulario] = useState({
     nombre: '',
     email: '',
     asunto: '',
     mensaje: ''
   });
-
   const [errorForm, setErrorForm] = useState('');
   const [exitoMsg, setExitoMsg] = useState('');
 
-  // Manejador de cambios dinámico usando la propiedad [name] de los inputs
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormulario((prev) => ({
@@ -25,26 +22,24 @@ export const Contacto = () => {
   };
 
   const handleSubmit = (e) => {
-    e.preventDefault(); // Evita que la página se recargue por completo
+    e.preventDefault();
     setErrorForm('');
     setExitoMsg('');
 
-    // Validación: Campos vacíos
     if (!formulario.nombre.trim() || !formulario.email.trim() || !formulario.asunto.trim() || !formulario.mensaje.trim()) {
       setErrorForm('Todos los campos son obligatorios para enviar tu consulta.');
       return;
     }
 
-    //  Validación: Formato de Correo Electrónico
-    if (!formulario.email.includes('@')) {
+    // Validación de email un poco más robusta que solo buscar "@"
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formulario.email);
+    if (!emailValido) {
       setErrorForm('Por favor, ingresa un correo electrónico válido.');
       return;
     }
 
-    // Si pasa las validaciones, simulamos el envío exitoso de la consulta
     setExitoMsg(`¡Gracias ${formulario.nombre}! Tu mensaje sobre "${formulario.asunto}" fue enviado con éxito. Nos contactaremos pronto.`);
-    
-    // Limpiamos los campos del formulario restableciendo el estado original
+
     setFormulario({
       nombre: '',
       email: '',
@@ -62,13 +57,11 @@ export const Contacto = () => {
         ¿Tienes alguna duda o inconveniente con tu pedido? Déjanos un mensaje.
       </Typography>
 
-      {/* Mensajes de feedback condicionales */}
       {errorForm && (
         <Alert severity="error" sx={{ width: '100%', mb: 3 }}>
           {errorForm}
         </Alert>
       )}
-
       {exitoMsg && (
         <Alert severity="success" sx={{ width: '100%', mb: 3 }}>
           {exitoMsg}
